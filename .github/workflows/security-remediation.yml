@@ -1,22 +1,90 @@
-name: Invoke Security Vulnerability Remediation
+name: Security Remediation
 
 on:
   workflow_dispatch:
     inputs:
+      # General Configuration
       base_branch:
-        description: Base branch to create rollup branches from
+        description: 'Base branch (blank = repository default)'
         required: false
-        default: main
+        default: 'chore/security-remediation'
         type: string
+
+      ecosystem:
+        description: 'Ecosystem'
+        required: false
+        default: All
+        type: choice
+        options:
+          - All
+          - python
+          - dotnet
+          - npm/yarn/pnpm
+
+      artifact_output:
+        description: 'Export remediation artifacts'
+        required: false
+        default: false
+        type: boolean
+
       dry_run:
-        description: Analyze only; do not create branches, PRs, or issues
+        description: 'Analyze only (no issues created)'
         required: false
         default: true
         type: boolean
 
+      # LLM Configuration
+      # llm_enabled:
+      #   description: 'Enable Ollama'
+      #   required: false
+      #   default: false
+      #   type: boolean
+
+      llm_grouping_enabled:
+        description: 'Enable LLM grouping'
+        required: false
+        default: true
+        type: boolean
+
+      # Runtime Configuration
+      python_version:
+        description: 'Python version (auto; fallback: 3.12)'
+        required: false
+        default: auto
+        type: string
+
+      # node_version:
+      #   description: 'Node.js version (auto; fallback: 20.18.0)'
+      #   required: false
+      #   default: auto
+      #   type: string
+
+      # dotnet_version:
+      #   description: '.NET SDK version (auto; fallback: 8.0.100)'
+      #   required: false
+      #   default: auto
+      #   type: string
+
+      # Package Manager Configuration
+      # yarn_version:
+      #   description: 'Yarn version (auto; fallback: 1.22.22)'
+      #   required: false
+      #   default: auto
+      #   type: string
+
 jobs:
+  reject-other-branches:
+    if: ${{ github.ref != 'refs/heads/chore/security-remediation' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report unsupported branch
+        run: |
+          echo "::error::Security Remediation is permitted to run only from chore/security-remediation. Selected ref: $GITHUB_REF"
+          exit 1
+
   invoke-security-remediation:
-    uses: sumathi-thirumani/bc-scaffold/.github/workflows/security-vulnerability-remediation.yml@feature/renovate-integration-improvments
+    if: ${{ github.ref == 'refs/heads/chore/security-remediation' }}
+    uses: sumathi-thirumani/bc-scaffold/.github/workflows/security-vulnerability-remediation.yml@feature/ollama-ecosystem-discovery
     permissions:
       contents: write
       pull-requests: write
@@ -25,5 +93,13 @@ jobs:
       vulnerability-alerts: read
     with:
       base_branch: ${{ inputs.base_branch }}
-      dry_run:     ${{ inputs.dry_run == 'true' }}
-      
+      ecosystem: ${{ inputs.ecosystem }}
+      artifact_output: ${{ inputs.artifact_output }}
+      dry_run: ${{ inputs.dry_run }}
+      llm_enabled: ${{ inputs.llm_grouping_enabled }}
+      llm_grouping_enabled: ${{ inputs.llm_grouping_enabled }}
+      llm_verification_suggestions_enabled: false
+      #python_version: ${{ inputs.python_version }}
+      node_version: '22'
+      dotnet_version: '10.0'
+      # yarn_version: ${{ inputs.yarn_version }}
