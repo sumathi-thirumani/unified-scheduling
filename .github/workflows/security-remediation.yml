@@ -47,11 +47,11 @@ on:
         type: boolean
 
       # Runtime Configuration
-      python_version:
-        description: 'Python version (auto; fallback: 3.12)'
-        required: false
-        default: auto
-        type: string
+      # python_version:
+      #   description: 'Python version (auto; fallback: 3.12)'
+      #   required: false
+      #   default: auto
+      #   type: string
 
       # node_version:
       #   description: 'Node.js version (auto; fallback: 20.18.0)'
